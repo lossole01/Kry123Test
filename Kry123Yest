@@ -1,0 +1,181 @@
+--[[  
+   Super Fast Save Position + Teleport Back with Key System (Persistent)
+   ใช้บน Executor PC, บันทึกสถานะคีย์ถาวร
+--]]
+
+local plr = game.Players.LocalPlayer
+local char = plr.Character or plr.CharacterAdded:Wait()
+local hrp = char:WaitForChild("HumanoidRootPart")
+
+local SavedPos = nil
+local Key = "123"  -- เปลี่ยนคีย์ตรงนี้
+local AccessTime = 20 -- วินาที
+
+local function fileExists()
+    if isfile("UsedKey.txt") then
+        local content = readfile("UsedKey.txt")
+        if content == Key then
+            return true
+        end
+    end
+    return false
+end
+
+-- ฟังก์ชันวาปเร็วพิเศษ
+local function SuperTP(cf)
+    if not hrp or not hrp.Parent then return end
+    hrp.CFrame = cf
+    task.wait(0.02)
+    hrp.CFrame = cf * CFrame.new(0,0.1,0)
+    task.wait(0.02)
+    hrp.CFrame = cf
+end
+
+-- ถ้าเคยใช้คีย์แล้ว ให้หยุดสคริปต์
+if fileExists() then
+    warn("คีย์นี้ถูกใช้งานไปแล้ว")
+    return
+end
+
+-- สร้าง GUI ใส่คีย์
+local keyGui = Instance.new("ScreenGui")
+keyGui.Name = "Key_GUI"
+keyGui.ResetOnSpawn = false
+keyGui.Parent = plr:WaitForChild("PlayerGui")
+
+local frame = Instance.new("Frame", keyGui)
+frame.Size = UDim2.new(0, 280, 0, 160)
+frame.Position = UDim2.new(0.5, -140, 0.5, -80)
+frame.BackgroundColor3 = Color3.fromRGB(25,25,25)
+frame.Active = true
+frame.Draggable = true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,12)
+
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1,0,0,35)
+title.Text = "ENTER KEY"
+title.BackgroundColor3 = Color3.fromRGB(40,40,40)
+title.TextColor3 = Color3.fromRGB(255,255,255)
+title.TextScaled = true
+
+local Box = Instance.new("TextBox", frame)
+Box.Size = UDim2.new(1,-20,0,35)
+Box.Position = UDim2.new(0,10,0,50)
+Box.PlaceholderText = "Input Key"
+Box.BackgroundColor3 = Color3.fromRGB(30,30,30)
+Box.TextColor3 = Color3.fromRGB(255,255,255)
+Box.TextScaled = true
+
+local Button = Instance.new("TextButton", frame)
+Button.Size = UDim2.new(1,-20,0,35)
+Button.Position = UDim2.new(0,10,0,95)
+Button.Text = "ENTER"
+Button.BackgroundColor3 = Color3.fromRGB(0,120,255)
+Button.TextColor3 = Color3.fromRGB(255,255,255)
+Button.TextScaled = true
+
+local Message = Instance.new("TextLabel", frame)
+Message.Size = UDim2.new(1,0,0,20)
+Message.Position = UDim2.new(0,0,1,-20)
+Message.BackgroundTransparency = 1
+Message.TextColor3 = Color3.fromRGB(255,80,80)
+Message.TextScaled = true
+Message.Text = ""
+
+-- ENTER KEY
+Button.MouseButton1Click:Connect(function()
+    if Box.Text == Key then
+        -- สร้างไฟล์บันทึกสถานะคีย์
+        writefile("UsedKey.txt", Key)
+
+        Message.Text = "เข้าสู่ระบบ..."
+        wait(0.5)
+        keyGui:Destroy()
+
+        -- สร้าง GUI หลัก
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "SuperTP_GUI"
+        gui.ResetOnSpawn = false
+        gui.Parent = plr:WaitForChild("PlayerGui")
+
+        local frameMain = Instance.new("Frame", gui)
+        frameMain.Size = UDim2.new(0, 260, 0, 150)
+        frameMain.Position = UDim2.new(0.25, 0, 0.25, 0)
+        frameMain.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+        frameMain.Active = true
+        frameMain.Draggable = true
+        Instance.new("UICorner", frameMain).CornerRadius = UDim.new(0, 12)
+
+        local titleMain = Instance.new("TextLabel", frameMain)
+        titleMain.Size = UDim2.new(1, 0, 0, 35)
+        titleMain.BackgroundTransparency = 1
+        titleMain.Text = "📌 Save Teleport System"
+        titleMain.Font = Enum.Font.GothamBold
+        titleMain.TextScaled = true
+        titleMain.TextColor3 = Color3.fromRGB(200, 200, 255)
+
+        local SaveBtn = Instance.new("TextButton", frameMain)
+        SaveBtn.Size = UDim2.new(0.9, 0, 0, 40)
+        SaveBtn.Position = UDim2.new(0.05, 0, 0.35, 0)
+        SaveBtn.BackgroundColor3 = Color3.fromRGB(50, 60, 120)
+        SaveBtn.Text = "บันทึกตำแหน่ง"
+        SaveBtn.Font = Enum.Font.Gotham
+        SaveBtn.TextScaled = true
+        SaveBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Instance.new("UICorner", SaveBtn).CornerRadius = UDim.new(0, 8)
+
+        local TpBtn = Instance.new("TextButton", frameMain)
+        TpBtn.Size = UDim2.new(0.9, 0, 0, 40)
+        TpBtn.Position = UDim2.new(0.05, 0, 0.68, 0)
+        TpBtn.BackgroundColor3 = Color3.fromRGB(120, 40, 40)
+        TpBtn.Text = "วาปกลับ (เร็วพิเศษ)"
+        TpBtn.Font = Enum.Font.Gotham
+        TpBtn.TextScaled = true
+        TpBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        Instance.new("UICorner", TpBtn).CornerRadius = UDim.new(0, 8)
+
+        -- ปุ่มบันทึก
+        SaveBtn.MouseButton1Click:Connect(function()
+            char = plr.Character or plr.CharacterAdded:Wait()
+            hrp = char:WaitForChild("HumanoidRootPart")
+
+            SavedPos = hrp.CFrame
+            SaveBtn.Text = "บันทึกแล้ว ✓"
+            SaveBtn.BackgroundColor3 = Color3.fromRGB(40,100,40)
+            task.wait(1)
+            SaveBtn.Text = "บันทึกตำแหน่ง"
+            SaveBtn.BackgroundColor3 = Color3.fromRGB(50,60,120)
+        end)
+
+        -- ปุ่มวาปกลับ
+        TpBtn.MouseButton1Click:Connect(function()
+            if not SavedPos then
+                TpBtn.Text = "ยังไม่ได้บันทึก!"
+                TpBtn.BackgroundColor3 = Color3.fromRGB(160,50,50)
+                task.wait(1)
+                TpBtn.Text = "วาปกลับ (เร็วพิเศษ)"
+                TpBtn.BackgroundColor3 = Color3.fromRGB(120,40,40)
+                return
+            end
+            SuperTP(SavedPos)
+        end)
+
+        -- รีสปอน
+        plr.CharacterAdded:Connect(function(newchar)
+            char = newchar
+            hrp = char:WaitForChild("HumanoidRootPart")
+        end)
+
+        -- นับถอยหลัง 20 วิ
+        task.delay(AccessTime, function()
+            for _,v in ipairs(plr.PlayerGui:GetChildren()) do
+                if v.Name ~= "RobloxGui" then
+                    v:Destroy()
+                end
+            end
+        end)
+
+    else
+        Message.Text = "Key ผิด!"
+    end
+end)
